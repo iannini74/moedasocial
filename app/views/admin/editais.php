@@ -3,8 +3,12 @@ $sourceNames = ['pncp' => 'PNCP', 'diarios' => 'Diários oficiais (Querido Diár
 $last = (int) Db::setting('editais_last_run'); ?>
 <div class="adm-head"><div><h1>Editais</h1>
 <p class="muted">Pesquisa diária com três agentes: coleta, pesquisa na web e análise · última execução: <?= $last ? date_br($last, true) : 'nunca' ?><?= $hasKey ? '' : ' · <b>sem chave da OpenAI: pesquisa web desligada e tudo vai para revisão</b>' ?></p></div>
-<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Agendando…'"><input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="do" value="pesquisar"><button class="btn btn-sm btn-primary">Pesquisar agora</button></form></div>
+<div style="display:flex;gap:8px">
+<form method="post"><input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="do" value="pausar"><button class="btn btn-sm <?= $paused ? 'btn-primary' : 'btn-ghost' ?>"><?= $paused ? 'Retomar pesquisa' : 'Pausar pesquisa' ?></button></form>
+<?php if (!$paused): ?><form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Agendando…'"><input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="do" value="pesquisar"><button class="btn btn-sm btn-primary">Pesquisar agora</button></form><?php endif; ?>
+</div></div>
 <?php if ($flash): ?><div class="alert alert-ok"><?= e($flash) ?></div><?php endif; ?>
+<?php if ($paused): ?><div class="alert alert-bad">Pesquisa pausada desde <?= date_br($paused, true) ?>. Coleta, pesquisa na web e análise com a OpenAI estão suspensas. Os editais publicados continuam na página.</div><?php endif; ?>
 
 <?php if (!empty($run['fontes'])): ?>
 <section class="panel"><h2>Última execução por fonte</h2><div class="table-scroll"><table class="adm-table">

@@ -108,6 +108,9 @@ final class Editais
      */
     public static function run(bool $force = false): array
     {
+        if (!$force && self::paused()) {
+            return ['ok' => false, 'msg' => 'Pesquisa pausada no painel.'];
+        }
         if (!$force && !self::due()) {
             return ['ok' => false, 'msg' => 'A pesquisa de hoje já foi feita.'];
         }
@@ -136,7 +139,7 @@ final class Editais
      */
     public static function step(): void
     {
-        if (self::locked()) {
+        if (self::paused() || self::locked()) {
             return;
         }
         $webDue = self::researchEnabled() && (int) Db::setting('editais_last_web') < self::slot();
@@ -192,6 +195,23 @@ final class Editais
     }
 
     /** Botão do painel: agenda coleta e pesquisa na web, que rodam em etapas nas próximas visitas. */
+    /** Pausa no painel: suspende a coleta, a pesquisa na web e a análise; o que já foi publicado continua no ar. */
+    public static function paused(): bool
+    {
+        return (string) Db::setting('editais_paused') !== '' && (string) Db::setting('editais_paused') !== '0';
+    }
+
+    public static function togglePause(): string
+    {
+        if (self::paused()) {
+            Db::setting('editais_paused', '0');
+            return 'Pesquisa retomada. A próxima roda a partir das ' . (int) cfg('editais.run_hour', 7) . 'h.';
+        }
+        Db::setting('editais_paused', (string) time());
+        Db::setting('editais_queue', '');
+        return 'Pesquisa pausada. Os editais publicados continuam na página.';
+    }
+
     public static function schedule(): string
     {
         Db::setting('editais_last_run', '0');

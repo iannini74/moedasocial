@@ -167,7 +167,7 @@ final class Admin
                     'counts' => array_column(Db::all('SELECT status, COUNT(*) n FROM editais GROUP BY status'), 'n', 'status'),
                     'reanalysis' => (int) Db::value("SELECT COUNT(*) FROM editais WHERE analyzed_at IS NULL AND status <> 'novo'"),
                     'status' => $st, 'run' => json_decode((string) Db::setting('editais_status'), true) ?: [],
-                    'hasKey' => Ai::enabled(), 'flash' => $_SESSION['flash'] ?? null, 'csrf' => $csrf,
+                    'hasKey' => Ai::enabled(), 'paused' => Editais::paused() ? (int) Db::setting('editais_paused') : 0, 'flash' => $_SESSION['flash'] ?? null, 'csrf' => $csrf,
                 ], 'admin/layout');
             })(),
             'acessos' => (function () use ($csrf) {
@@ -218,6 +218,9 @@ final class Admin
             case 'editais:pesquisar':
                 // Pela web o tempo de execução é curto: a pesquisa é agendada e roda em etapas
                 $_SESSION['flash'] = Editais::schedule();
+                break;
+            case 'editais:pausar':
+                $_SESSION['flash'] = Editais::togglePause();
                 break;
             case 'editais:status':
                 $to = in_array($_POST['to'] ?? '', ['publicado', 'descartado', 'revisar'], true) ? $_POST['to'] : 'revisar';
